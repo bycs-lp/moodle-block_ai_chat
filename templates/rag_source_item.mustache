@@ -26,6 +26,16 @@
     * isLinked bool
     * locatorDisplay string
     * complete bool Whether the complete content of the source has been used instead of excerpts
+
+    Example context (json):
+    {
+        "sourceId": 4,
+        "title": "Photosynthesis",
+        "url": "https://example.com/mod/page/view.php?id=4",
+        "isLinked": true,
+        "locatorDisplay": "",
+        "complete": false
+    }
 }}
 <li data-sourceid="{{sourceId}}">
     {{#isLinked}}

@@ -48,7 +48,7 @@
 {{#hasSources}}
     <div class="mt-2 small">
         <div class="fw-bold">{{#str}} ragsourceslabel, block_ai_chat {{/str}}</div>
-        <ul class="mb-0 pl-3">
+        <ul class="mb-0 ps-3">
             {{#initiallyVisibleSources}}
                 {{> block_ai_chat/rag_source_item}}
             {{/initiallyVisibleSources}}
@@ -58,7 +58,7 @@
                 {{#str}} ragsourcesmore, block_ai_chat {{/str}}
             </a>
             <div class="collapse mt-1" id="{{collapseId}}">
-                <ul class="mb-0 pl-3">
+                <ul class="mb-0 ps-3">
                     {{#collapsedSources}}
                         {{> block_ai_chat/rag_source_item}}
                     {{/collapsedSources}}
@@ -70,7 +70,7 @@
 {{#hasUnavailableSources}}
     <div class="mt-2 small text-muted" data-block_ai_chat-element="ragunavailablesources">
         <div class="fw-bold">{{#str}} ragsourcesunavailablelabel, block_ai_chat {{/str}}</div>
-        <ul class="mb-0 pl-3">
+        <ul class="mb-0 ps-3">
             {{#unavailableSources}}
                 <li>{{name}}: {{reason}}</li>
             {{/unavailableSources}}
