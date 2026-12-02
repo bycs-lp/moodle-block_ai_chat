@@ -480,10 +480,16 @@ class manager {
             // Only requests using the selected sources (RAG) store a rag result, added by local_ai_content.
             $ragresult = $requestoptions['contextdata']['ragresult'] ?? [];
             $ragsources = $ragresult['sources'] ?? [];
-            $unavailablesources = array_map(static fn(array $source): array => [
-                'name' => $source['name'],
-                'reason' => get_string('ragsourceunavailable_' . $source['reason'], 'block_ai_chat'),
-            ], $ragresult['unavailableSources'] ?? []);
+            $stringmanager = get_string_manager();
+            $unavailablesources = array_map(static function (array $source) use ($stringmanager): array {
+                // The reason codes are defined by local_ai_content (rag_result::UNAVAILABLE_*), so a code unknown to
+                // this plugin gets a generic text.
+                $identifier = 'ragsourceunavailable_' . $source['reason'];
+                if (!$stringmanager->string_exists($identifier, 'block_ai_chat')) {
+                    $identifier = 'ragsourceunavailable_unknown';
+                }
+                return ['name' => $source['name'], 'reason' => get_string($identifier, 'block_ai_chat')];
+            }, $ragresult['unavailableSources'] ?? []);
         }
 
         $aimessage = [

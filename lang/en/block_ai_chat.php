@@ -112,6 +112,7 @@ $string['ragsourcesunavailablelabel'] = 'These selected sources could not be use
 $string['ragsourceunavailable_indexing'] = 'it is being prepared for your AI model right now, please try again later.';
 $string['ragsourceunavailable_nocontent'] = 'its content could not be read.';
 $string['ragsourceunavailable_othermodel'] = 'it is not prepared for your AI model. Ask the person managing the sources of the course to index it with your AI model.';
+$string['ragsourceunavailable_unknown'] = 'it cannot be used right now.';
 $string['replacehelp'] = 'Replace help button with block_ai_chat button';
 $string['selectpersona'] = 'Select persona';
 $string['showhistory'] = 'Show history';
