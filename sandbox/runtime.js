@@ -46,7 +46,12 @@
         smilesdrawer: {scripts: ['smilesdrawer/smiles-drawer.min.js']},
     };
 
-    /** Patterns detecting which libraries the code needs. Loops need acorn to add the loop guard. */
+    /**
+     * Patterns detecting which libraries the code needs. Loops need acorn to add the loop guard.
+     *
+     * Only loops in the code itself are guarded: code created at runtime (eval, Function constructor) and endless
+     * timers are not, they can freeze the browser tab of the user until the chat removes the iframe.
+     */
     const DETECTORS = {
         acorn: /\b(for|while|do)\b/,
         jsxgraph: /\b(JXG|createBoard)\b/,

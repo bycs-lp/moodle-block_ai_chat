@@ -33,6 +33,7 @@
     <copyrights>
       <copyright>2013-2026 Jos de Jong</copyright>
     </copyrights>
+    <customised/>
   </library>
   <library>
     <location>thirdparty/rdkit</location>
@@ -56,5 +57,6 @@
     <copyrights>
       <copyright>2017 GDB / Reymond Research Group</copyright>
     </copyrights>
+    <customised/>
   </library>
 </libraries>

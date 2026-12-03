@@ -15,6 +15,7 @@ Update
    - node_modules/mathjs/lib/browser/math.js, node_modules/mathjs/{LICENSE,NOTICE} -> mathjs/
    - node_modules/acorn/dist/acorn.js, node_modules/acorn/LICENSE -> acorn/
    - RDKit.js: RDKit_minimal.js and RDKit_minimal.wasm of the npm package @rdkit/rdkit (dist/) -> rdkit/
-3. Update the versions in thirdpartylibs.xml and the constant REVISION in
+3. Remove the "//# sourceMappingURL=" lines from math.js and smiles-drawer.min.js (the maps are not bundled).
+4. Update the versions in thirdpartylibs.xml and the constant REVISION in
    classes/local/code_execution/asset_resolver.php (invalidates the browser caches).
-4. Test all examples of the default prompt (graph with slider, 3D plot, structure formula, math.js, RDKit).
+5. Test all examples of the default prompt (graph with slider, 3D plot, structure formula, math.js, RDKit).

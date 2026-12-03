@@ -30,14 +30,13 @@ import Templates from 'core/templates';
 import Pending from 'core/pending';
 import {getString} from 'core/str';
 
-/** Language identifier of executable code blocks, see \block_ai_chat\local\code_execution\code_execution::LANGUAGE. */
-const LANGUAGE = 'jsxrun';
-const CODE_BLOCK_SELECTOR = `pre.language-${LANGUAGE}`;
 const ENHANCED_ATTRIBUTE = 'data-block_ai_chat-coderunner';
 const FRAME_PATH = '/blocks/ai_chat/sandbox/frame.php';
 /** Maximum time for loading the libraries and running the code, RDKit.js needs a few seconds on slow connections. */
 const RUN_TIMEOUT = 60000;
 const MAX_FRAME_HEIGHT = 1500;
+/** Maximum time between loading the sandbox document and its ready message, it is missing if not delivered. */
+const READY_TIMEOUT = 5000;
 
 const selectors = {
     RUNNER: '[data-block_ai_chat-element="coderunner"]',
@@ -71,13 +70,18 @@ class Runner {
      * @param {HTMLElement} element the root element of the rendered code_runner template
      * @param {HTMLElement} pre the code block
      * @param {number} contextid the context id of the chat instance, the sandbox is only delivered if enabled there
+     * @param {string} language the language identifier of executable code blocks
      */
-    constructor(element, pre, contextid) {
+    constructor(element, pre, contextid, language) {
         this.element = element;
         this.pre = pre;
         this.code = pre.textContent;
         this.contextid = contextid;
+        this.language = language;
         this.iframe = null;
+        this.ready = false;
+        this.readyTimer = null;
+        this.status = '';
         this.timer = null;
         this.pending = null;
         element.addEventListener('click', (event) => {
@@ -121,6 +125,23 @@ class Runner {
 
         const iframe = document.createElement('iframe');
         iframe.setAttribute('sandbox', 'allow-scripts');
+        this.ready = false;
+        let loads = 0;
+        iframe.addEventListener('load', () => {
+            loads++;
+            if (loads > 1) {
+                // The code navigated the iframe away from the sandbox document, which also drops its CSP.
+                this.removeFrame();
+                this.setStatus('');
+                this.showError('', 'executionnavigation');
+            } else if (!this.ready) {
+                // The ready message can arrive after the load event, without it the sandbox has not been delivered.
+                this.readyTimer = setTimeout(() => {
+                    this.removeFrame();
+                    this.showError('');
+                }, READY_TIMEOUT);
+            }
+        });
         iframe.src = `${Config.wwwroot}${FRAME_PATH}?contextid=${encodeURIComponent(this.contextid)}`;
         this.iframe = iframe;
         this.get(selectors.FRAME).appendChild(iframe);
@@ -137,8 +158,12 @@ class Runner {
     handleMessage(data) {
         switch (data.type) {
             case 'ready':
-                // The sandbox has an opaque origin, so there is no other target origin to address it.
-                this.iframe.contentWindow.postMessage({type: 'run', code: this.code}, '*');
+                if (!this.ready) {
+                    this.ready = true;
+                    clearTimeout(this.readyTimer);
+                    // The sandbox has an opaque origin, so there is no other target origin to address it.
+                    this.iframe.contentWindow.postMessage({type: 'run', code: this.code}, '*');
+                }
                 break;
             case 'resize':
                 if (Number.isFinite(data.height)) {
@@ -183,17 +208,18 @@ class Runner {
     }
 
     /**
-     * Shows an error of the code, errors of event handlers can arrive after the code has been executed.
+     * Shows an error, errors of event handlers of the code can arrive after the code has been executed.
      *
-     * @param {string} message the error message
+     * @param {string} message the error message of the code or ''
+     * @param {string} identifier the identifier of the string introducing the message
      */
-    async showError(message) {
-        const error = this.get(selectors.ERROR);
-        error.textContent = `${await getString('executionerror', 'block_ai_chat')} ${message}`;
-        error.classList.remove('d-none');
+    async showError(message, identifier = 'executionerror') {
         if (this.timer) {
             this.finish('', false);
         }
+        const error = this.get(selectors.ERROR);
+        error.textContent = `${await getString(identifier, 'block_ai_chat')} ${message}`.trim();
+        error.classList.remove('d-none');
     }
 
     /**
@@ -218,6 +244,7 @@ class Runner {
      * Removes the sandbox, which also stops all code running in it.
      */
     removeFrame() {
+        clearTimeout(this.readyTimer);
         if (this.iframe) {
             activeRunners.delete(this.iframe.contentWindow);
             this.iframe.remove();
@@ -231,7 +258,12 @@ class Runner {
      * @param {string} identifier the identifier of the status string or '' to clear the status
      */
     async setStatus(identifier) {
-        this.get(selectors.STATUS).textContent = identifier ? await getString(identifier, 'block_ai_chat') : '';
+        this.status = identifier;
+        const text = identifier ? await getString(identifier, 'block_ai_chat') : '';
+        // Strings resolve asynchronously, a later status must not be overwritten by an earlier one.
+        if (this.status === identifier) {
+            this.get(selectors.STATUS).textContent = text;
+        }
     }
 
     /**
@@ -256,7 +288,7 @@ class Runner {
         this.finish('');
         this.element.remove();
         this.pre.classList.remove('d-none');
-        this.pre.classList.replace('language-javascript', `language-${LANGUAGE}`);
+        this.pre.classList.replace('language-javascript', `language-${this.language}`);
         this.pre.removeAttribute(ENHANCED_ATTRIBUTE);
     }
 }
@@ -266,15 +298,16 @@ class Runner {
  *
  * @param {HTMLElement} pre the code block
  * @param {number} contextid the context id of the chat instance
+ * @param {string} language the language identifier of executable code blocks
  */
-const render = async(pre, contextid) => {
+const render = async(pre, contextid, language) => {
     const codeid = pre.id || `block_ai_chat-code-${++codeCounter}`;
     pre.id = codeid;
     const {html, js} = await Templates.renderForPromise('block_ai_chat/code_runner', {codeid, outputid: `${codeid}-output`});
     const placeholder = document.createElement('div');
     pre.before(placeholder);
     const element = Templates.replaceNode(placeholder, html, js).find((node) => node.nodeType === Node.ELEMENT_NODE);
-    runners.set(element, new Runner(element, pre, contextid));
+    runners.set(element, new Runner(element, pre, contextid, language));
 };
 
 window.addEventListener('message', (event) => {
@@ -292,17 +325,18 @@ window.addEventListener('message', (event) => {
  *
  * @param {HTMLElement} messageElement the message element
  * @param {number} contextid the context id of the chat instance
+ * @param {string} language the language identifier of executable code blocks
  * @returns {Promise} resolved when all controls have been rendered
  */
-export const enhance = (messageElement, contextid) => {
-    const blocks = [...messageElement.querySelectorAll(CODE_BLOCK_SELECTOR)];
+export const enhance = (messageElement, contextid, language) => {
+    const blocks = [...messageElement.querySelectorAll(`pre.language-${language}`)];
     blocks.forEach((pre) => {
         pre.setAttribute(ENHANCED_ATTRIBUTE, '');
-        pre.classList.replace(`language-${LANGUAGE}`, 'language-javascript');
+        pre.classList.replace(`language-${language}`, 'language-javascript');
         pre.classList.add('d-none');
     });
     const pending = new Pending('block_ai_chat/code_runner:enhance');
-    return Promise.all(blocks.map((pre) => render(pre, contextid))).finally(() => pending.resolve());
+    return Promise.all(blocks.map((pre) => render(pre, contextid, language))).finally(() => pending.resolve());
 };
 
 /**

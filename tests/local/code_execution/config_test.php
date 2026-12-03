@@ -24,8 +24,8 @@ namespace block_ai_chat\local\code_execution;
  * @author     Dr. Peter Mayer
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(code_execution::class)]
-final class code_execution_test extends \advanced_testcase {
+#[\PHPUnit\Framework\Attributes\CoversClass(config::class)]
+final class config_test extends \advanced_testcase {
     /**
      * Tests the site setting, the option of the chat instance and the capability.
      */
@@ -35,7 +35,7 @@ final class code_execution_test extends \advanced_testcase {
         $course = $this->getDataGenerator()->create_course();
         $user = $this->getDataGenerator()->create_and_enrol($course, 'student');
         $context = \core\context\course::instance($course->id);
-        $codeexecution = new code_execution($context);
+        $codeexecution = new config($context);
         $this->setUser($user);
 
         $this->assertFalse($codeexecution->is_available());
@@ -46,12 +46,15 @@ final class code_execution_test extends \advanced_testcase {
         $this->assertTrue($codeexecution->is_available());
         $this->assertTrue($codeexecution->is_enabled());
 
-        $optionid = $DB->insert_record('block_ai_chat_options',
-            ['contextid' => $context->id, 'name' => code_execution::OPTION_NAME, 'value' => '0']);
+        $optionid = $DB->insert_record(
+            'block_ai_chat_options',
+            ['contextid' => $context->id, 'name' => config::OPTION_NAME, 'value' => '0']
+        );
         $this->assertFalse($codeexecution->is_available());
         $this->assertFalse($codeexecution->is_enabled());
-        $this->assertTrue((new code_execution(\core\context\course::instance(
-            $this->getDataGenerator()->create_course()->id)))->is_available());
+        // The option only affects its own chat instance.
+        $othercontext = \core\context\course::instance($this->getDataGenerator()->create_course()->id);
+        $this->assertTrue((new config($othercontext))->is_available());
 
         $DB->set_field('block_ai_chat_options', 'value', '1', ['id' => $optionid]);
         $this->assertTrue($codeexecution->is_enabled());
@@ -69,10 +72,10 @@ final class code_execution_test extends \advanced_testcase {
      */
     public function test_get_prompt(): void {
         $this->resetAfterTest();
-        $codeexecution = new code_execution(\core\context\system::instance());
+        $codeexecution = new config(\core\context\system::instance());
 
-        $this->assertSame(code_execution::get_default_prompt(), $codeexecution->get_prompt());
-        $this->assertStringContainsString('"' . code_execution::LANGUAGE . '"', code_execution::get_default_prompt());
+        $this->assertSame(config::get_default_prompt(), $codeexecution->get_prompt());
+        $this->assertStringContainsString('"' . config::LANGUAGE . '"', config::get_default_prompt());
 
         set_config('codeexecutionprompt', 'Custom prompt', 'block_ai_chat');
         $this->assertSame('Custom prompt', $codeexecution->get_prompt());

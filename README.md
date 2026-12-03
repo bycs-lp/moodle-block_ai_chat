@@ -106,9 +106,9 @@ The following capabilities control access to the different features of the AI ch
 | **Persona info link** | `block_ai_chat/personalink`                   | URL to an information page explaining what personas are. |
 | **Manage AI context** | `block_ai_chat/manageaicontext`               | Link to the management page for additional AI context entries. |
 | **Enable code execution** | `block_ai_chat/enablecodeexecution`         | Executable code blocks in AI answers get a button to run them in the browser (default: off). |
-| **System prompt for code execution** | `block_ai_chat/codeexecutionprompt` | Instruction about the JavaScript environment added to the system prompt. |
+| **System prompt for code execution** | `block_ai_chat/codeexecutionprompt` | Custom instruction about the JavaScript environment added to the system prompt; empty (default) uses the built-in prompt matching the sandbox runtime. |
 | **Enforce school coordinate system** | `block_ai_chat/schoolcoordinatesystem` | JSXGraph boards with axes get school style axes, unit ticks, grid and equal scaling. |
-| **Show text output of executed code** | `block_ai_chat/enabletextoutput`     | Allows showing the text output (`print()`) below the code block; if off, only graphics are shown. |
+| **Disable text output of executed code** | `block_ai_chat/disabletextoutput` | Hides the text output (`print()`) of executed code, only graphics are shown (default: off). |
 
 ## Code execution
 
@@ -121,6 +121,8 @@ language identifier `jsxrun`. These blocks get a *Calculate & display* button, t
   and only loaded if the code needs them: JSXGraph (graphs, sliders, 3D plots), SmilesDrawer (structure formulas),
   math.js (calculations), RDKit.js (molecule properties, WebAssembly).
 - Loops are instrumented (Acorn) so endless loops are stopped after 5 seconds; the whole run is stopped after 60 seconds.
+  Code created at runtime (`eval`, `new Function`, timers) is not instrumented.
+- If the code navigates the iframe away from the sandbox document, the iframe is removed immediately.
 - Teachers can disable the code execution per chat in the chat options; without the capability
   `block/ai_chat:executecode` neither the prompt is extended nor the controls are shown.
 

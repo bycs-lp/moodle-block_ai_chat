@@ -84,8 +84,13 @@ if ($hassiteconfig) {
             new admin_setting_configtextarea(
                 'block_ai_chat/codeexecutionprompt',
                 new lang_string('codeexecutionprompt', 'block_ai_chat'),
-                new lang_string('codeexecutionprompt_desc', 'block_ai_chat'),
-                \block_ai_chat\local\code_execution\code_execution::get_default_prompt(),
+                new lang_string(
+                    'codeexecutionprompt_desc',
+                    'block_ai_chat',
+                    html_writer::tag('pre', s(\block_ai_chat\local\code_execution\config::get_default_prompt()))
+                ),
+                // Empty, so sites without a custom prompt always get the default prompt matching the sandbox runtime.
+                '',
             )
         );
         $settings->add(
@@ -98,10 +103,10 @@ if ($hassiteconfig) {
         );
         $settings->add(
             new admin_setting_configcheckbox(
-                'block_ai_chat/enabletextoutput',
-                new lang_string('enabletextoutput', 'block_ai_chat'),
-                new lang_string('enabletextoutput_desc', 'block_ai_chat'),
-                1,
+                'block_ai_chat/disabletextoutput',
+                new lang_string('disabletextoutput', 'block_ai_chat'),
+                new lang_string('disabletextoutput_desc', 'block_ai_chat'),
+                0,
             )
         );
 
