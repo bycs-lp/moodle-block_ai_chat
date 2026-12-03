@@ -16,6 +16,7 @@
 
 namespace block_ai_chat;
 
+use block_ai_chat\local\code_execution\code_execution;
 use block_ai_chat\local\options;
 use block_ai_chat\local\persona;
 use context;
@@ -414,14 +415,22 @@ class manager {
         }
         $options['conversationcontext'] = $this->retrieve_conversationcontext($options['itemid'], $USER->id, $conversationlimit);
         if ($mode === 'chat') {
-            // Persona only makes sense in chat mode.
+            // Persona and code execution only make sense in chat mode.
+            $systemprompts = [];
             $currentpersona = persona::get_current_persona($this->context->id);
             if (!empty($currentpersona)) {
+                $systemprompts[] = $currentpersona->prompt;
+            }
+            $codeexecution = new code_execution($this->context);
+            if ($codeexecution->is_enabled()) {
+                $systemprompts[] = $codeexecution->get_prompt();
+            }
+            if (!empty($systemprompts)) {
                 $options['conversationcontext'] = array_merge(
                     [
                         [
                             'sender' => 'system',
-                            'message' => $currentpersona->prompt,
+                            'message' => implode("\n\n", $systemprompts),
                         ],
                     ],
                     $options['conversationcontext']
@@ -698,6 +707,8 @@ class manager {
                 // apply a default.
                 'view' => null,
                 'modalVisible' => false,
+                // Teachers can toggle code execution in the chat options, so it must be updatable.
+                'codeExecutionEnabled' => (new code_execution($this->context))->is_enabled(),
             ],
             // Will be lazy-loaded by the chat component, so state updates will directly trigger the
             // adding of messages in the UI.
@@ -743,6 +754,7 @@ class manager {
                 'loadingState' => new external_value(PARAM_BOOL, 'Loading state'),
                 'view' => new external_value(PARAM_RAW, 'Current view', VALUE_OPTIONAL),
                 'modalVisible' => new external_value(PARAM_BOOL, 'Modal visible'),
+                'codeExecutionEnabled' => new external_value(PARAM_BOOL, 'If AI generated code blocks may be executed'),
             ]),
             'messages' => new external_multiple_structure(
                 new external_value(PARAM_RAW, 'JSON encoded message object (lazy-loaded)'),

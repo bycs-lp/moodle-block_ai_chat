@@ -26,6 +26,7 @@ import {showErrorToast} from 'block_ai_chat/utils';
 import {MODES} from 'block_ai_chat/constants';
 import * as DomExtractor from 'block_ai_chat/dom_extractor';
 import {debounce} from 'core/utils';
+import * as CodeRunner from 'block_ai_chat/code_runner';
 
 class Chat extends BaseContent {
     /**
@@ -80,7 +81,25 @@ class Chat extends BaseContent {
             {watch: `messages:created`, handler: this._addMessageToChatArea},
             {watch: `personas${this.reactive.state.config.currentPersona}:deleted`, handler: this._removeCurrentPersona},
             {watch: `config.loadingState:updated`, handler: this._handleLoadingStateUpdated},
+            {watch: `config.codeExecutionEnabled:updated`, handler: this._handleCodeExecutionUpdated},
         ];
+    }
+
+    /**
+     * Adds or removes the code runners of all AI messages after the chat options have been changed.
+     *
+     * @param {object} args
+     * @param {object} args.element the config state object
+     */
+    _handleCodeExecutionUpdated({element}) {
+        const output = this.getElement(this.selectors.CHAT_OUTPUT);
+        if (!element.codeExecutionEnabled) {
+            CodeRunner.reset(output);
+            return;
+        }
+        output.querySelectorAll(`[data-block_ai_chat-component='message'].ai`).forEach(
+            (message) => CodeRunner.enhance(message, this.reactive.state.static.contextid)
+        );
     }
 
     async _addMessageToChatArea({element}) {
@@ -108,6 +127,10 @@ class Chat extends BaseContent {
         const newelement = newcomponent.getElement();
         node.replaceChild(newelement, placeholder);
         this.reactive.dispatch('setMessageRendered', element.id, true);
+        if (this.reactive.state.config.codeExecutionEnabled && element.sender === 'ai') {
+            // Must run before the highlighting, it marks executable code blocks as JavaScript for Prism.
+            CodeRunner.enhance(newelement, this.reactive.state.static.contextid);
+        }
         this._highlightCodeBlocks(newelement);
 
         // Pass the element to enable smart scrolling for long responses.

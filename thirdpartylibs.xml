@@ -1,0 +1,60 @@
+<?xml version="1.0"?>
+<libraries>
+  <library>
+    <location>thirdparty/acorn</location>
+    <name>Acorn</name>
+    <description>JavaScript parser, used to add a loop guard to executed code.</description>
+    <version>8.19.0</version>
+    <license>MIT</license>
+    <repository>https://github.com/acornjs/acorn</repository>
+    <copyrights>
+      <copyright>2012-2022 by various contributors</copyright>
+    </copyrights>
+  </library>
+  <library>
+    <location>thirdparty/jsxgraph</location>
+    <name>JSXGraph</name>
+    <description>Interactive geometry, function plotting, sliders and 3D plots.</description>
+    <version>1.14.3</version>
+    <license>MIT</license>
+    <repository>https://github.com/jsxgraph/jsxgraph</repository>
+    <copyrights>
+      <copyright>2008-2025 Matthias Ehmann, Michael Gerhaeuser, Carsten Miller, Bianca Valentin, Alfred Wassermann, Peter Wilfahrt</copyright>
+    </copyrights>
+  </library>
+  <library>
+    <location>thirdparty/mathjs</location>
+    <name>math.js</name>
+    <description>Math library for JavaScript (fractions, big numbers, symbolic computation, matrices).</description>
+    <version>15.3.0</version>
+    <license>Apache</license>
+    <licenseversion>2.0</licenseversion>
+    <repository>https://github.com/josdejong/mathjs</repository>
+    <copyrights>
+      <copyright>2013-2026 Jos de Jong</copyright>
+    </copyrights>
+  </library>
+  <library>
+    <location>thirdparty/rdkit</location>
+    <name>RDKit.js</name>
+    <description>RDKit MinimalLib compiled to WebAssembly, calculates molecule properties.</description>
+    <version>2026.9.1</version>
+    <license>BSD</license>
+    <licenseversion>3-Clause</licenseversion>
+    <repository>https://github.com/rdkit/rdkit</repository>
+    <copyrights>
+      <copyright>2006-2015 Rational Discovery LLC, Greg Landrum, and Julie Penzotti and others</copyright>
+    </copyrights>
+  </library>
+  <library>
+    <location>thirdparty/smilesdrawer</location>
+    <name>SmilesDrawer</name>
+    <description>Draws chemical structure formulas from SMILES strings.</description>
+    <version>2.4.2</version>
+    <license>MIT</license>
+    <repository>https://github.com/reymond-group/smilesDrawer</repository>
+    <copyrights>
+      <copyright>2017 GDB / Reymond Research Group</copyright>
+    </copyrights>
+  </library>
+</libraries>
