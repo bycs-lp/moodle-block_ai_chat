@@ -458,11 +458,10 @@ class Chat extends BaseContent {
             return null;
         }
 
-        const sources = message.ragResult.sources.map((source, index) => ({
+        const sources = message.ragResult.sources.map((source) => ({
             ...source,
             locatorDisplay: source.locator ? `(${source.locator})` : '',
             isLinked: source.url !== '',
-            itemId: `${message.id}-rag-source-${index}`,
         }));
         const unavailableSources = message.ragResult.unavailableSources;
 
