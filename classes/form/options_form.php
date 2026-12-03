@@ -16,6 +16,7 @@
 
 namespace block_ai_chat\form;
 
+use block_ai_chat\local\code_execution\code_execution;
 use core_form\dynamic_form;
 use context;
 
@@ -54,6 +55,12 @@ class options_form extends dynamic_form {
         $mform->addElement('text', 'historycontextmax', get_string('historycontextmax', 'block_ai_chat'));
         $mform->setType('historycontextmax', PARAM_INT);
         $mform->setDefault('historycontextmax', 5);
+
+        if (!empty(get_config('block_ai_chat', 'enablecodeexecution'))) {
+            $mform->addElement('advcheckbox', code_execution::OPTION_NAME, get_string('codeexecutioninstance', 'block_ai_chat'));
+            $mform->addHelpButton(code_execution::OPTION_NAME, 'codeexecutioninstance', 'block_ai_chat');
+            $mform->setDefault(code_execution::OPTION_NAME, 1);
+        }
     }
 
     /**
@@ -125,12 +132,25 @@ class options_form extends dynamic_form {
             $DB->insert_record('block_ai_chat_options', $record);
         }
 
+        // The field only exists while code execution is enabled site-wide.
+        if (isset($formdata->{code_execution::OPTION_NAME})) {
+            $value = empty($formdata->{code_execution::OPTION_NAME}) ? '0' : '1';
+            $conditions = ['contextid' => $context->id, 'name' => code_execution::OPTION_NAME];
+            $existingid = $DB->get_field('block_ai_chat_options', 'id', $conditions);
+            if ($existingid) {
+                $DB->set_field('block_ai_chat_options', 'value', $value, ['id' => $existingid]);
+            } else {
+                $DB->insert_record('block_ai_chat_options', $conditions + ['value' => $value]);
+            }
+        }
+
         return [
             [
                 'name' => 'config',
                 'action' => 'update',
                 'fields' => [
                     'conversationContextLimit' => $formdata->historycontextmax,
+                    'codeExecutionEnabled' => (new code_execution($context))->is_enabled(),
                 ],
             ],
         ];
@@ -150,6 +170,7 @@ class options_form extends dynamic_form {
         // Set defaults.
         $data = [
             'historycontextmax' => 5,
+            code_execution::OPTION_NAME => 1,
         ];
         foreach ($options as $option) {
             $data[$option->name] = $option->value;
