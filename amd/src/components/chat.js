@@ -26,7 +26,6 @@ import {showErrorToast} from 'block_ai_chat/utils';
 import {MODES} from 'block_ai_chat/constants';
 import * as DomExtractor from 'block_ai_chat/dom_extractor';
 import {debounce} from 'core/utils';
-import * as CodeRunner from 'block_ai_chat/code_runner';
 
 class Chat extends BaseContent {
     /**
@@ -91,14 +90,17 @@ class Chat extends BaseContent {
      * @param {object} args
      * @param {object} args.element the config state object
      */
-    _handleCodeExecutionUpdated({element}) {
+    async _handleCodeExecutionUpdated({element}) {
+        // Loaded on demand, so chats without code execution do not load the module.
+        const CodeRunner = await import('block_ai_chat/code_runner');
         const output = this.getElement(this.selectors.CHAT_OUTPUT);
         if (!element.codeExecutionEnabled) {
             CodeRunner.reset(output);
             return;
         }
+        const {contextid, codeExecutionLanguage} = this.reactive.state.static;
         output.querySelectorAll(`[data-block_ai_chat-component='message'].ai`).forEach(
-            (message) => CodeRunner.enhance(message, this.reactive.state.static.contextid)
+            (message) => CodeRunner.enhance(message, contextid, codeExecutionLanguage)
         );
     }
 
@@ -128,8 +130,11 @@ class Chat extends BaseContent {
         node.replaceChild(newelement, placeholder);
         this.reactive.dispatch('setMessageRendered', element.id, true);
         if (this.reactive.state.config.codeExecutionEnabled && element.sender === 'ai') {
-            // Must run before the highlighting, it marks executable code blocks as JavaScript for Prism.
-            CodeRunner.enhance(newelement, this.reactive.state.static.contextid);
+            // Loaded on demand, so chats without code execution do not load the module. Must run before the
+            // highlighting, it marks executable code blocks as JavaScript for Prism.
+            const CodeRunner = await import('block_ai_chat/code_runner');
+            const {contextid, codeExecutionLanguage} = this.reactive.state.static;
+            CodeRunner.enhance(newelement, contextid, codeExecutionLanguage);
         }
         this._highlightCodeBlocks(newelement);
 

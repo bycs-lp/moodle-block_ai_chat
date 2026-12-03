@@ -27,16 +27,18 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+// No require_login(): the sandbox has an opaque origin and gets no cookies, so it cannot be bound to a session. It
+// only reveals whether code execution is available in a context.
 define('NO_DEBUG_DISPLAY', true);
 define('NO_MOODLE_COOKIES', true);
 require('../../../config.php');
 
 use block_ai_chat\local\code_execution\asset_resolver;
-use block_ai_chat\local\code_execution\code_execution;
+use block_ai_chat\local\code_execution\config as code_execution_config;
 
 $contextid = required_param('contextid', PARAM_INT);
 $context = \core\context::instance_by_id($contextid, IGNORE_MISSING);
-if (!$context || !(new code_execution($context))->is_available()) {
+if (!$context || !(new code_execution_config($context))->is_available()) {
     http_response_code(404);
     die();
 }
@@ -71,9 +73,10 @@ $scriptattributes = [
     'data-parent-origin' => $parentorigin,
     'data-asset-url' => asset_resolver::get_base_url(),
     'data-school-axes' => empty(get_config('block_ai_chat', 'schoolcoordinatesystem')) ? '0' : '1',
-    'data-text-output' => empty(get_config('block_ai_chat', 'enabletextoutput')) ? '0' : '1',
+    'data-text-output' => empty(get_config('block_ai_chat', 'disabletextoutput')) ? '1' : '0',
 ];
 
+// A minimal document of its own: Moodle's page output would load scripts and styles the CSP does not allow.
 echo '<!DOCTYPE html><html><head><meta charset="utf-8"><title>block_ai_chat sandbox</title>'
     . html_writer::empty_tag('link', ['rel' => 'stylesheet', 'href' => $sandboxbaseurl . 'runtime.css?rev=' . $revision])
     . html_writer::tag('script', '', $scriptattributes)

@@ -26,7 +26,7 @@ use core\context;
  * @author     Dr. Peter Mayer
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class code_execution {
+class config {
     /** @var string Language identifier of fenced code blocks which can be executed. */
     public const LANGUAGE = 'jsxrun';
 

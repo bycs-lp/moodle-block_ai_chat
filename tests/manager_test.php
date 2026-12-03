@@ -666,4 +666,41 @@ final class manager_test extends \advanced_testcase {
         $this->assertSame($expectedmode, $aimessage->messageMode);
         $this->assertFalse($aimessage->rendered);
     }
+
+    /**
+     * Tests that the system prompt combines persona and code execution prompt in chat mode only.
+     *
+     * @covers \block_ai_chat\manager::get_system_prompt
+     */
+    public function test_get_system_prompt(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        $course = $this->getDataGenerator()->create_course();
+        $coursecontext = \context_course::instance($course->id);
+        $block = $this->getDataGenerator()->create_block('ai_chat', ['parentcontextid' => $coursecontext->id]);
+        $blockcontext = \context_block::instance($block->id);
+        $manager = new manager($blockcontext->id, 'block_ai_chat');
+
+        $this->assertNull($manager->get_system_prompt('chat'));
+
+        /** @var \block_ai_chat_generator $generator */
+        $generator = $this->getDataGenerator()->get_plugin_generator('block_ai_chat');
+        $persona = $generator->create_persona(['prompt' => 'Persona prompt']);
+        $DB->insert_record('block_ai_chat_personas_selected', ['contextid' => $blockcontext->id, 'personasid' => $persona->id]);
+        $this->assertSame('Persona prompt', $manager->get_system_prompt('chat'));
+
+        set_config('enablecodeexecution', 1, 'block_ai_chat');
+        set_config('codeexecutionprompt', 'Code prompt', 'block_ai_chat');
+        $this->assertSame("Persona prompt\n\nCode prompt", $manager->get_system_prompt('chat'));
+        $this->assertNull($manager->get_system_prompt('agent'));
+
+        $generator->create_option([
+            'contextid' => $blockcontext->id,
+            'name' => \block_ai_chat\local\code_execution\config::OPTION_NAME,
+            'value' => '0',
+        ]);
+        $this->assertSame('Persona prompt', $manager->get_system_prompt('chat'));
+    }
 }
