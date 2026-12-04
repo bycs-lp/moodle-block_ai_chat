@@ -117,7 +117,7 @@ language identifier `jsxrun`. These blocks get a *Calculate & display* button, t
 
 - Every block runs in its own iframe (`sandbox/frame.php`) with a CSP sandbox (opaque origin): no access to the Moodle
   page, cookies or session; network access is limited to the bundled libraries (`sandbox/asset.php`).
-- Libraries are npm dependencies pinned in `npm-shrinkwrap.json`; `npm ci` copies them to `thirdparty/` (see
+- Libraries are npm dependencies pinned in `package-lock.json`; `npm ci` copies them to `thirdparty/` (see
   `thirdpartylibs.xml`, update instructions in `thirdparty/readme_moodle.txt`). They are only loaded if the code needs
   them: JSXGraph (graphs, sliders, 3D plots), SmilesDrawer (structure formulas),
   math.js (calculations), RDKit.js (molecule properties, WebAssembly).

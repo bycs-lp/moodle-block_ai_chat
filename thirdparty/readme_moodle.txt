@@ -5,7 +5,7 @@ The files are served by sandbox/asset.php and loaded inside the sandboxed iframe
 loaded only if the executed code needs it. Do not edit the files manually.
 
 The libraries are npm dependencies of the plugin (package.json), their exact versions and checksums are
-pinned in npm-shrinkwrap.json. scripts/update-thirdparty.mjs copies the files unmodified from node_modules
+pinned in package-lock.json. scripts/update-thirdparty.mjs copies the files unmodified from node_modules
 to this directory, updates the versions in thirdpartylibs.xml and the constant REVISION in
 classes/local/code_execution/asset_resolver.php (invalidates the browser caches). The source maps are not
 bundled, the "//# sourceMappingURL=" lines are kept so the files stay identical to the npm packages. The
@@ -23,7 +23,7 @@ npm audit for the libraries (also weekly, so new vulnerabilities are reported wi
 Update
 ------
 Dependabot (.github/dependabot.yml) opens pull requests for new versions and security fixes. They only
-change package.json and npm-shrinkwrap.json, so the check of thirdparty.yml fails until the bundled files
+change package.json and package-lock.json, so the check of thirdparty.yml fails until the bundled files
 are updated. Manual updates start at step 2.
 1. Check out the branch of the pull request.
 2. Update the version of a library in package.json (exact version), e.g. for JSXGraph:
