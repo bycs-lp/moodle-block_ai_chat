@@ -1,0 +1,27 @@
+name: Third-party libraries
+on:
+  push:
+  pull_request:
+  schedule:
+    # Weekly, so new vulnerabilities of the bundled libraries are reported without new commits.
+    - cron: '0 5 * * 1'
+jobs:
+  thirdparty:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Runs scripts/update-thirdparty.mjs as postinstall step.
+      - run: npm ci
+      - name: Check that the bundled files match package-lock.json
+        run: |
+          changes=$(git status --porcelain -- thirdparty thirdpartylibs.xml classes/local/code_execution/asset_resolver.php)
+          if [ -n "$changes" ]; then
+            echo "$changes"
+            echo "::error::The bundled libraries do not match package-lock.json, run npm ci and commit the changes."
+            exit 1
+          fi
+      - name: Check the libraries for known vulnerabilities
+        run: npm audit --omit=dev --audit-level=moderate

@@ -1,0 +1,11 @@
+version: 2
+updates:
+  # Libraries of the code execution sandbox (thirdparty/), see thirdparty/readme_moodle.txt for the update steps.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      sandbox-libraries:
+        dependency-type: production
+

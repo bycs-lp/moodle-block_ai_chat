@@ -80,7 +80,28 @@ class Chat extends BaseContent {
             {watch: `messages:created`, handler: this._addMessageToChatArea},
             {watch: `personas${this.reactive.state.config.currentPersona}:deleted`, handler: this._removeCurrentPersona},
             {watch: `config.loadingState:updated`, handler: this._handleLoadingStateUpdated},
+            {watch: `config.codeExecutionEnabled:updated`, handler: this._handleCodeExecutionUpdated},
         ];
+    }
+
+    /**
+     * Adds or removes the code runners of all AI messages after the chat options have been changed.
+     *
+     * @param {object} args
+     * @param {object} args.element the config state object
+     */
+    async _handleCodeExecutionUpdated({element}) {
+        // Loaded on demand, so chats without code execution do not load the module.
+        const CodeRunner = await import('block_ai_chat/code_runner');
+        const output = this.getElement(this.selectors.CHAT_OUTPUT);
+        if (!element.codeExecutionEnabled) {
+            CodeRunner.reset(output);
+            return;
+        }
+        const {contextid, codeExecutionLanguage} = this.reactive.state.static;
+        output.querySelectorAll(`[data-block_ai_chat-component='message'].ai`).forEach(
+            (message) => CodeRunner.enhance(message, contextid, codeExecutionLanguage)
+        );
     }
 
     async _addMessageToChatArea({element}) {
@@ -108,6 +129,13 @@ class Chat extends BaseContent {
         const newelement = newcomponent.getElement();
         node.replaceChild(newelement, placeholder);
         this.reactive.dispatch('setMessageRendered', element.id, true);
+        if (this.reactive.state.config.codeExecutionEnabled && element.sender === 'ai') {
+            // Loaded on demand, so chats without code execution do not load the module. Must run before the
+            // highlighting, it marks executable code blocks as JavaScript for Prism.
+            const CodeRunner = await import('block_ai_chat/code_runner');
+            const {contextid, codeExecutionLanguage} = this.reactive.state.static;
+            CodeRunner.enhance(newelement, contextid, codeExecutionLanguage);
+        }
         this._highlightCodeBlocks(newelement);
 
         // Pass the element to enable smart scrolling for long responses.
