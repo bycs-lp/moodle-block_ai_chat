@@ -18,10 +18,10 @@
     @template block_ai_chat/code_runner
 
     Controls and output areas to execute a JavaScript code block of an AI answer in a sandboxed iframe.
+    The code block is outside of the template, so aria-controls of the code toggle button is set by JavaScript.
 
     Example context (json):
     {
-        "codeid": "block_ai_chat-code-1",
         "outputid": "block_ai_chat-code-1-output"
     }
 }}
@@ -31,7 +31,7 @@
             <i class="fa fa-play me-1" aria-hidden="true"></i>{{#str}} executecode, block_ai_chat {{/str}}
         </button>
         <button type="button" class="btn btn-outline-secondary btn-sm" data-block_ai_chat-action="togglecode"{{!
-            }} aria-expanded="false" aria-controls="{{codeid}}">
+            }} aria-expanded="false">
             <i class="fa fa-code me-1" aria-hidden="true"></i><span data-block_ai_chat-element="togglecodelabel">{{#str}} showcode, block_ai_chat {{/str}}</span>
         </button>
         <button type="button" class="btn btn-outline-secondary btn-sm d-none" data-block_ai_chat-action="toggleoutput"{{!

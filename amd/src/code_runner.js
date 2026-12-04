@@ -303,10 +303,11 @@ class Runner {
 const render = async(pre, contextid, language) => {
     const codeid = pre.id || `block_ai_chat-code-${++codeCounter}`;
     pre.id = codeid;
-    const {html, js} = await Templates.renderForPromise('block_ai_chat/code_runner', {codeid, outputid: `${codeid}-output`});
+    const {html, js} = await Templates.renderForPromise('block_ai_chat/code_runner', {outputid: `${codeid}-output`});
     const placeholder = document.createElement('div');
     pre.before(placeholder);
     const element = Templates.replaceNode(placeholder, html, js).find((node) => node.nodeType === Node.ELEMENT_NODE);
+    element.querySelector(selectors.TOGGLE_CODE_BUTTON).setAttribute('aria-controls', codeid);
     runners.set(element, new Runner(element, pre, contextid, language));
 };
 
