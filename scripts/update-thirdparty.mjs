@@ -58,6 +58,8 @@ const LIBRARIES = [
         packageName: 'mathjs',
         files: {
             'lib/browser/math.js': 'math.js',
+            // Referenced by the header of math.js: licenses of the libraries bundled into math.js.
+            'lib/browser/math.js.LICENSE.txt': 'math.js.LICENSE.txt',
             'LICENSE': 'LICENSE',
             'NOTICE': 'NOTICE',
         },
@@ -104,9 +106,10 @@ const getPackageVersion = (packageName) => {
 };
 
 /**
- * Replaces the content of a library directory with the files of the npm package.
+ * Replaces the content of a library directory with the unmodified files of the npm package.
  *
- * Source map references are removed, the maps are not bundled and would only cause 404 errors in the browser.
+ * The files are kept byte-identical to the package, so they can be verified against npm-shrinkwrap.json. Source map
+ * references stay, the maps are not bundled and are only requested by the browser developer tools.
  *
  * @param {Object} library the library definition
  */
@@ -118,14 +121,9 @@ const copyLibrary = (library) => {
         fs.rmSync(path.join(targetDir, file), {recursive: true, force: true});
     });
     Object.entries(library.files).forEach(([source, target]) => {
-        const sourcePath = path.join(rootDir, 'node_modules', library.packageName, source);
-        const targetPath = path.join(targetDir, target);
-        let content = fs.readFileSync(sourcePath);
-        if (target.endsWith('.js')) {
-            content = content.toString('utf-8').replace(/^\/\/# sourceMappingURL=.*(\r?\n)?/m, '');
-        }
+        const content = fs.readFileSync(path.join(rootDir, 'node_modules', library.packageName, source));
         // Written instead of copied, so file modes of the package (e.g. executable bits) are not taken over.
-        fs.writeFileSync(targetPath, content, {mode: 0o644});
+        fs.writeFileSync(path.join(targetDir, target), content, {mode: 0o644});
     });
 };
 
