@@ -32,6 +32,6 @@ $plugin->supported = [500, 503];
 $plugin->component = 'block_ai_chat';
 $plugin->maturity = MATURITY_STABLE;
 $plugin->dependencies = [
-    'local_ai_manager' => 2026102300,
+    'local_ai_manager' => 2026120100,
     'tiny_ai' => 2025071200,
 ];
