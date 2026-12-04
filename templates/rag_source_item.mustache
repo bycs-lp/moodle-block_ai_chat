@@ -17,10 +17,9 @@
 {{!
     @template block_ai_chat/rag_source_item
 
-    Single list item for a RAG source reference.
+    Content of a single list item for a RAG source reference. The surrounding <li> is rendered by the caller.
 
     Context variables:
-    * sourceId int
     * title string
     * url string
     * isLinked bool
@@ -29,7 +28,6 @@
 
     Example context (json):
     {
-        "sourceId": 4,
         "title": "Photosynthesis",
         "url": "https://example.com/mod/page/view.php?id=4",
         "isLinked": true,
@@ -37,13 +35,11 @@
         "complete": false
     }
 }}
-<li data-sourceid="{{sourceId}}">
-    {{#isLinked}}
-        <a href="{{url}}" target="_blank" rel="noopener noreferrer">{{title}}</a>
-    {{/isLinked}}
-    {{^isLinked}}
-        {{title}}
-    {{/isLinked}}
-    {{#locatorDisplay}} {{locatorDisplay}}{{/locatorDisplay}}
-    {{#complete}} ({{#str}} ragsourcecomplete, block_ai_chat {{/str}}){{/complete}}
-</li>
+{{#isLinked}}
+    <a href="{{url}}" target="_blank" rel="noopener noreferrer">{{title}}</a>
+{{/isLinked}}
+{{^isLinked}}
+    {{title}}
+{{/isLinked}}
+{{#locatorDisplay}} {{locatorDisplay}}{{/locatorDisplay}}
+{{#complete}} ({{#str}} ragsourcecomplete, block_ai_chat {{/str}}){{/complete}}

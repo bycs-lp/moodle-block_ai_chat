@@ -50,7 +50,7 @@
         <div class="fw-bold">{{#str}} ragsourceslabel, block_ai_chat {{/str}}</div>
         <ul class="mb-0 ps-3">
             {{#initiallyVisibleSources}}
-                {{> block_ai_chat/rag_source_item}}
+                <li data-sourceid="{{sourceId}}">{{> block_ai_chat/rag_source_item}}</li>
             {{/initiallyVisibleSources}}
         </ul>
         {{#hasMore}}
@@ -60,7 +60,7 @@
             <div class="collapse mt-1" id="{{collapseId}}">
                 <ul class="mb-0 ps-3">
                     {{#collapsedSources}}
-                        {{> block_ai_chat/rag_source_item}}
+                        <li data-sourceid="{{sourceId}}">{{> block_ai_chat/rag_source_item}}</li>
                     {{/collapsedSources}}
                 </ul>
             </div>
