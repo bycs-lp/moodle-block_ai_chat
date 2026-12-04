@@ -473,6 +473,40 @@ class manager {
     public function convert_log_entry_to_messages(stdClass $logentry): array {
         $connectorfactory = \core\di::get(\local_ai_manager\local\connector_factory::class);
         $purpose = $connectorfactory->get_purpose_by_purpose_string($logentry->purpose, true);
+        $ragsources = [];
+        $unavailablesources = [];
+        if (!empty($logentry->requestoptions)) {
+            $requestoptions = json_decode($logentry->requestoptions, true, flags: JSON_THROW_ON_ERROR);
+            // Only requests using the selected sources (RAG) store a rag result, added by local_ai_content.
+            $ragresult = $requestoptions['contextdata']['ragresult'] ?? [];
+            $ragsources = $ragresult['sources'] ?? [];
+            $stringmanager = get_string_manager();
+            $unavailablesources = array_map(static function (array $source) use ($stringmanager): array {
+                // The reason codes are defined by local_ai_content (rag_result::UNAVAILABLE_*), so a code unknown to
+                // this plugin gets a generic text.
+                $identifier = 'ragsourceunavailable_' . $source['reason'];
+                if (!$stringmanager->string_exists($identifier, 'block_ai_chat')) {
+                    $identifier = 'ragsourceunavailable_unknown';
+                }
+                return ['name' => $source['name'], 'reason' => get_string($identifier, 'block_ai_chat')];
+            }, $ragresult['unavailableSources'] ?? []);
+        }
+
+        $aimessage = [
+            'id' => $logentry->id . '-2',
+            'conversationid' => $logentry->itemid,
+            'content' => $purpose->format_output($logentry->promptcompletion),
+            'sender' => 'ai',
+            'messageMode' => $logentry->purpose === 'agent' ? 'agent' : 'chat',
+            'rendered' => false,
+        ];
+        if (!empty($ragsources) || !empty($unavailablesources)) {
+            $aimessage['ragResult'] = [
+                'sources' => $ragsources,
+                'unavailableSources' => $unavailablesources,
+            ];
+        }
+
         return [
             [
                 'name' => 'messages',
@@ -491,15 +525,7 @@ class manager {
             [
                 'name' => 'messages',
                 'action' => 'put',
-                'fields' => json_encode([
-
-                    'id' => $logentry->id . '-2',
-                    'conversationid' => $logentry->itemid,
-                    'content' => $purpose->format_output($logentry->promptcompletion),
-                    'sender' => 'ai',
-                    'messageMode' => $logentry->purpose === 'agent' ? 'agent' : 'chat',
-                    'rendered' => false,
-                ]),
+                'fields' => json_encode($aimessage),
             ],
         ];
     }
@@ -645,6 +671,8 @@ class manager {
                 // Whether the chat purpose itself is available. Used by the frontend to decide whether to start
                 // directly in agent mode (if chat is not available but the agent mode is usable on this page).
                 'chatAvailable' => $chatavailable,
+                // The source selection (RAG) is provided by the optional plugin local_ai_content.
+                'ragAvailable' => \core_component::get_component_directory('local_ai_content') !== null,
                 'agentModeUnavailablePagetypes' => $agentunavailablepagetypes,
                 'canEditSystemPersonas' => has_capability('block/ai_chat:managepersonatemplates', $this->context),
                 'isAdmin' => is_siteadmin(),
@@ -693,6 +721,7 @@ class manager {
                 'showOptions' => new external_value(PARAM_BOOL, 'Configuring options allowed'),
                 'showAgentMode' => new external_value(PARAM_BOOL, 'Agent mode allowed'),
                 'chatAvailable' => new external_value(PARAM_BOOL, 'Whether the chat purpose is available'),
+                'ragAvailable' => new external_value(PARAM_BOOL, 'Whether the source selection (RAG) is available'),
                 'agentModeUnavailablePagetypes' => new external_multiple_structure(
                     new external_value(
                         PARAM_RAW,

@@ -63,7 +63,13 @@ class request_ai extends external_api {
      * @param string $options Additional options for the AI request as stringified JSON
      * @return array response array including status code and content array containing reactive state updates
      */
-    public static function execute(int $contextid, string $component, string $mode, string $prompt, string $options): array {
+    public static function execute(
+        int $contextid,
+        string $component,
+        string $mode,
+        string $prompt,
+        string $options
+    ): array {
         [
             'contextid' => $contextid,
             'component' => $component,
@@ -82,6 +88,9 @@ class request_ai extends external_api {
         self::validate_context($context);
 
         $options = json_decode($options, true);
+        if (!is_array($options)) {
+            $options = [];
+        }
 
         // We do not need capability for local_ai_manager, because it is checked in the ai_manager directly.
         require_capability('block/ai_chat:view', $context);
