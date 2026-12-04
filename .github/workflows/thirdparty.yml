@@ -25,6 +25,3 @@ jobs:
           fi
       - name: Check the libraries for known vulnerabilities
         run: npm audit --omit=dev --audit-level=moderate
-
-
-
