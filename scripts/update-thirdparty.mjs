@@ -16,7 +16,7 @@
 /**
  * Copies the libraries of the code execution sandbox from node_modules to thirdparty/.
  *
- * The versions are pinned in npm-shrinkwrap.json. The script also updates the versions in thirdpartylibs.xml and the
+ * The versions are pinned in package-lock.json. The script also updates the versions in thirdpartylibs.xml and the
  * cache revision \block_ai_chat\local\code_execution\asset_resolver::REVISION. Runs automatically after npm install.
  *
  * @copyright  2026, ISB Bayern
@@ -85,16 +85,16 @@ const LIBRARIES = [
 ];
 
 /**
- * Returns the version of a package pinned in npm-shrinkwrap.json and checks that it is installed.
+ * Returns the version of a package pinned in package-lock.json and checks that it is installed.
  *
  * @param {string} packageName the npm package name
  * @returns {string} the version
  */
 const getPackageVersion = (packageName) => {
-    const shrinkwrap = JSON.parse(fs.readFileSync(path.join(rootDir, 'npm-shrinkwrap.json'), 'utf-8'));
-    const version = shrinkwrap.packages[`node_modules/${packageName}`]?.version;
+    const lockfile = JSON.parse(fs.readFileSync(path.join(rootDir, 'package-lock.json'), 'utf-8'));
+    const version = lockfile.packages[`node_modules/${packageName}`]?.version;
     if (!version) {
-        throw new Error(`${packageName} is not a dependency in package.json / npm-shrinkwrap.json.`);
+        throw new Error(`${packageName} is not a dependency in package.json / package-lock.json.`);
     }
     const installed = JSON.parse(
         fs.readFileSync(path.join(rootDir, 'node_modules', packageName, 'package.json'), 'utf-8')
@@ -108,7 +108,7 @@ const getPackageVersion = (packageName) => {
 /**
  * Replaces the content of a library directory with the unmodified files of the npm package.
  *
- * The files are kept byte-identical to the package, so they can be verified against npm-shrinkwrap.json. Source map
+ * The files are kept byte-identical to the package, so they can be verified against package-lock.json. Source map
  * references stay, the maps are not bundled and are only requested by the browser developer tools.
  *
  * @param {Object} library the library definition
