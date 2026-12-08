@@ -1,10 +1,14 @@
 name: Third-party libraries
+# See thirdparty/readme_moodle.txt.
 on:
   push:
   pull_request:
   schedule:
-    # Weekly, so new vulnerabilities of the bundled libraries are reported without new commits.
+    # Weekly: reports new vulnerabilities of the bundled libraries and opens a pull request with updates.
     - cron: '0 5 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
 jobs:
   thirdparty:
     runs-on: ubuntu-latest
@@ -23,5 +27,51 @@ jobs:
             echo "::error::The bundled libraries do not match package-lock.json, run npm ci and commit the changes."
             exit 1
           fi
-      - name: Check the libraries for known vulnerabilities
-        run: npm audit --omit=dev --audit-level=moderate
+      - name: Check the dependencies for known vulnerabilities
+        run: npm audit --audit-level=moderate
+  update:
+    # Updates the libraries to their latest versions and the development dependencies (sass) within their
+    # version range and opens (or updates) the pull request "Update the bundled libraries" from the branch
+    # thirdparty-update.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # --ignore-scripts: no code of the updated packages is executed, only the own script copies the files.
+      - name: Update the libraries
+        run: |
+          npm ci --ignore-scripts
+          mapfile -t packages < <(node -p "Object.keys(require('./package.json').dependencies).map(p => p + '@latest').join('\n')")
+          npm install --save-exact --ignore-scripts "${packages[@]}"
+          npm update --save --ignore-scripts
+          npm audit fix --ignore-scripts || true
+          node scripts/update-thirdparty.mjs
+      - name: Describe the changes
+        run: |
+          {
+            echo 'Created by the workflow thirdparty.yml. Before merging, check the copyright notes and licenses'
+            echo 'in thirdpartylibs.xml and test the examples of the default prompt, see thirdparty/readme_moodle.txt.'
+            echo
+            echo '```diff'
+            git --no-pager diff -U0 package.json | grep '^[-+] ' || echo 'Only indirect dependencies changed.'
+            echo '```'
+            echo
+            echo '```'
+            npm audit || true
+            echo '```'
+          } > "$RUNNER_TEMP/body.md"
+      - uses: peter-evans/create-pull-request@v7
+        with:
+          branch: thirdparty-update
+          delete-branch: true
+          commit-message: Update the bundled libraries
+          title: Update the bundled libraries
+          body-path: ${{ runner.temp }}/body.md
