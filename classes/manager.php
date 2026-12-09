@@ -455,7 +455,8 @@ class manager {
             return [
                 'code' => $requestresult->get_code(),
                 'message' => $requestresult->get_errormessage(),
-                'debuginfo' => $requestresult->get_debuginfo(),
+                // The debug info contains stack traces and responses of the AI tool, so only debugging users may see it.
+                'debuginfo' => debugging() ? $requestresult->get_debuginfo() : '',
                 'content' => [],
             ];
         }
