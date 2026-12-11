@@ -42,8 +42,8 @@ along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
     {{$classes}}block_ai_chat_reactive_main_component{{/classes}}
     {{$headerclasses}}d-flex align-items-start{{/headerclasses}}
     {{$header}}
-        <div data-block_ai_chat-element="titleareaplaceholder">
-            {{! Will be replaced by the title component template components/title.mustache anyway. }}
+        <div class="block_ai_chat-titleareawrapper" data-block_ai_chat-element="titleareaplaceholder">
+            {{! Its content will be replaced by the title area template components/titlearea.mustache. }}
             {{! However, it is needed to render the modal, because it will complain about a missing title region otherwise. }}
             <h5 id="{{uniqid}}-modal-title" class="modal-title text-truncate" data-region="title">
                 {{! Just a fallback string, so mustache lint is content, will be set by JS.}}

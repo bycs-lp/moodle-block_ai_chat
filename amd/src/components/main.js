@@ -189,10 +189,9 @@ class Main extends BaseComponent {
      * Renders the subcomponents of the main component.
      */
     async _renderSubComponents() {
-        // Title area is not a component itself, so we cannot use this.renderComponent here.
-        const titleAreaPlaceholder = document.createElement('div');
-        this.getElement(this.selectors.TITLEAREA_PLACEHOLDER).appendChild(titleAreaPlaceholder);
-        const titleAreaComponent = await this.renderComponent(titleAreaPlaceholder, 'block_ai_chat/components/titlearea', {
+        // The title area is rendered directly into its final place and must not be moved afterwards: it contains React
+        // components (source selector), which core/reactAutoinit mounts twice if their container is moved while mounting.
+        await this.renderComponent(this.getElement(this.selectors.TITLEAREA_PLACEHOLDER), 'block_ai_chat/components/titlearea', {
             contextid: this.reactive.state.static.contextid,
             showPersona: this.reactive.state.static.showPersona,
             showOptions: this.reactive.state.static.showOptions,
@@ -203,8 +202,6 @@ class Main extends BaseComponent {
             // We inject the string as a context variable so Mustache escapes it safely for the title attribute.
             modeInfoTitle: await getString('modeinfo', 'block_ai_chat')
         });
-        this.getElement(this.selectors.TITLEAREA_PLACEHOLDER).replaceWith(titleAreaComponent.getElement());
-        titleAreaPlaceholder.remove();
 
         const placeholderChatarea = document.createElement('div');
         this.getElement(this.selectors.CONTENTAREA).appendChild(placeholderChatarea);
