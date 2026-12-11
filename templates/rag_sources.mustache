@@ -1,0 +1,79 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_ai_chat/rag_sources
+
+    RAG source reference list rendered below an assistant message, followed by a notice about the selected sources which
+    could not be used.
+
+    Context variables:
+    * hasSources bool
+    * hasMore bool
+    * collapseId string
+    * initiallyVisibleSources array
+    * collapsedSources array
+    * hasUnavailableSources bool
+    * unavailableSources array of {name, reason}
+
+    Example context (json):
+    {
+        "hasSources": true,
+        "hasMore": false,
+        "collapseId": "12-2-rag-sources-collapse",
+        "initiallyVisibleSources": [
+            {"sourceId": 4, "title": "Photosynthesis", "url": "https://example.com/mod/page/view.php?id=4", "isLinked": true,
+             "locatorDisplay": "", "complete": true}
+        ],
+        "collapsedSources": [],
+        "hasUnavailableSources": true,
+        "unavailableSources": [
+            {"name": "Cell biology", "reason": "not prepared for your AI model"}
+        ]
+    }
+}}
+{{#hasSources}}
+    <div class="mt-2 small">
+        <div class="fw-bold">{{#str}} ragsourceslabel, block_ai_chat {{/str}}</div>
+        <ul class="mb-0 ps-3">
+            {{#initiallyVisibleSources}}
+                <li data-sourceid="{{sourceId}}">{{> block_ai_chat/rag_source_item}}</li>
+            {{/initiallyVisibleSources}}
+        </ul>
+        {{#hasMore}}
+            <a class="small" data-bs-toggle="collapse" href="#{{collapseId}}" role="button" aria-expanded="false" aria-controls="{{collapseId}}">
+                {{#str}} ragsourcesmore, block_ai_chat {{/str}}
+            </a>
+            <div class="collapse mt-1" id="{{collapseId}}">
+                <ul class="mb-0 ps-3">
+                    {{#collapsedSources}}
+                        <li data-sourceid="{{sourceId}}">{{> block_ai_chat/rag_source_item}}</li>
+                    {{/collapsedSources}}
+                </ul>
+            </div>
+        {{/hasMore}}
+    </div>
+{{/hasSources}}
+{{#hasUnavailableSources}}
+    <div class="mt-2 small text-muted" data-block_ai_chat-element="ragunavailablesources">
+        <div class="fw-bold">{{#str}} ragsourcesunavailablelabel, block_ai_chat {{/str}}</div>
+        <ul class="mb-0 ps-3">
+            {{#unavailableSources}}
+                <li>{{name}}: {{reason}}</li>
+            {{/unavailableSources}}
+        </ul>
+    </div>
+{{/hasUnavailableSources}}
