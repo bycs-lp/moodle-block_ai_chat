@@ -4,7 +4,7 @@ import {confirm as confirmModal, alert as alertModal, exception as displayExcept
 import ModalForm from 'core_form/modalform';
 import ModalCancel from 'core/modal_cancel';
 import Templates from 'core/templates';
-import {MODES} from 'block_ai_chat/constants';
+import {MODES, RENDER_MODE} from 'block_ai_chat/constants';
 import {isMformVisibleOnPage} from 'block_ai_chat/utils';
 
 /**
@@ -46,7 +46,9 @@ class HeaderActions extends BaseComponent {
     async stateReady(state) {
         await this._modeUpdated({element: state.config});
         this._refreshPersona({element: state.config});
-        this._renderSourceSelector();
+        if (state.static.renderMode === RENDER_MODE.EMBEDDED) {
+            this._renderSourceSelector();
+        }
 
         this.addEventListener(
             this.getElement(this.selectors.NEW_CONVERSATION_BUTTON),
@@ -131,6 +133,7 @@ class HeaderActions extends BaseComponent {
             {watch: `config.currentPersona:updated`, handler: this._refreshPersona},
             // We also have to update if the persona information changes.
             {watch: `personas:updated`, handler: this._personaInformationChanged},
+            {watch: `config.modalVisible:updated`, handler: this._modalVisibilityChanged},
         ];
     }
 
@@ -227,6 +230,22 @@ class HeaderActions extends BaseComponent {
     }
 
     /**
+     * Renders the source selector once the chat modal is shown for the first time.
+     *
+     * Core modals append their root to the body again on every show, which core/reactAutoinit sees as removing and
+     * re-adding the React container. If this happens while the source selector is still being mounted, it is mounted
+     * twice, so it is only rendered after the modal has been attached and shown.
+     *
+     * @param {object} param the watcher param
+     * @param {object} param.element the config of the state
+     */
+    _modalVisibilityChanged({element}) {
+        if (element.modalVisible && !this.sourceSelectorRendered) {
+            this._renderSourceSelector();
+        }
+    }
+
+    /**
      * Renders the source selector of the optional plugin local_ai_content, if it is installed.
      */
     async _renderSourceSelector() {
@@ -234,6 +253,7 @@ class HeaderActions extends BaseComponent {
         if (!sourceSelector || !this.reactive.state.static.ragAvailable) {
             return;
         }
+        this.sourceSelectorRendered = true;
         try {
             const {html, js} = await Templates.renderForPromise('local_ai_content/source_selector', {
                 contextid: this.reactive.state.static.contextid,
