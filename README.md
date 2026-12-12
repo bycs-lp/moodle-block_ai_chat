@@ -85,6 +85,7 @@ The following capabilities control access to the different features of the AI ch
 | `block/ai_chat:useagentmode` | Allows using the agent mode (AI-assisted form filling). | editingteacher, manager |
 | `block/ai_chat:managepersonatemplates` | Allows managing global persona templates that are available across all AI chats site-wide. | manager |
 | `block/ai_chat:manageaicontext` | Allows managing the additional AI context entries that are sent along with AI requests. | manager |
+| `block/ai_chat:executecode` | Allows executing AI generated JavaScript code blocks in the browser (see *Code execution*). | user |
 
 > **Note:** `block/ai_chat:view` and `block/ai_chat:edit` use `CONTEXT_MODULE` as context level so they can also be checked by `mod_aichat` in the activity module context.
 
@@ -104,6 +105,27 @@ The following capabilities control access to the different features of the AI ch
 | **Replace help button** | `block_ai_chat/replacehelp`                   | Replaces the Moodle help button with the AI Chat button. |
 | **Persona info link** | `block_ai_chat/personalink`                   | URL to an information page explaining what personas are. |
 | **Manage AI context** | `block_ai_chat/manageaicontext`               | Link to the management page for additional AI context entries. |
+| **Enable code execution** | `block_ai_chat/enablecodeexecution`         | Executable code blocks in AI answers get a button to run them in the browser (default: off). |
+| **System prompt for code execution** | `block_ai_chat/codeexecutionprompt` | Custom instruction about the JavaScript environment added to the system prompt; empty (default) uses the built-in prompt matching the sandbox runtime. |
+| **Enforce school coordinate system** | `block_ai_chat/schoolcoordinatesystem` | JSXGraph boards with axes get school style axes, unit ticks, grid and equal scaling. |
+| **Disable text output of executed code** | `block_ai_chat/disabletextoutput` | Hides the text output (`print()`) of executed code, only graphics are shown (default: off). |
+
+## Code execution
+
+If enabled, the AI is told (system prompt) that it can answer with JavaScript code in fenced code blocks with the
+language identifier `jsxrun`. These blocks get a *Calculate & display* button, the code itself is hidden by default.
+
+- Every block runs in its own iframe (`sandbox/frame.php`) with a CSP sandbox (opaque origin): no access to the Moodle
+  page, cookies or session; network access is limited to the bundled libraries (`sandbox/asset.php`).
+- Libraries are npm dependencies pinned in `package-lock.json`; `npm ci` copies them to `thirdparty/` (see
+  `thirdpartylibs.xml`, update instructions in `thirdparty/readme_moodle.txt`). They are only loaded if the code needs
+  them: JSXGraph (graphs, sliders, 3D plots), SmilesDrawer (structure formulas),
+  math.js (calculations), RDKit.js (molecule properties, WebAssembly).
+- Loops are instrumented (Acorn) so endless loops are stopped after 5 seconds; the whole run is stopped after 60 seconds.
+  Code created at runtime (`eval`, `new Function`, timers) is not instrumented.
+- If the code navigates the iframe away from the sandbox document, the iframe is removed immediately.
+- Teachers can disable the code execution per chat in the chat options; without the capability
+  `block/ai_chat:executecode` neither the prompt is extended nor the controls are shown.
 
 ## Requirements
 
