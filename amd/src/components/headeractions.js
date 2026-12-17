@@ -1,9 +1,10 @@
 import {BaseComponent} from 'core/reactive';
 import {getString} from 'core/str';
-import {confirm as confirmModal, alert as alertModal} from 'core/notification';
+import {confirm as confirmModal, alert as alertModal, exception as displayException} from 'core/notification';
 import ModalForm from 'core_form/modalform';
 import ModalCancel from 'core/modal_cancel';
-import {MODES} from 'block_ai_chat/constants';
+import Templates from 'core/templates';
+import {MODES, RENDER_MODE} from 'block_ai_chat/constants';
 import {isMformVisibleOnPage} from 'block_ai_chat/utils';
 
 /**
@@ -38,12 +39,16 @@ class HeaderActions extends BaseComponent {
             MODE_SWITCH: `[data-block_ai_chat-element='modeswitch']`,
             PERSONA_BANNER: `[data-block_ai_chat-element='personabanner']`,
             PERSONA_INFO_MODAL_MANAGE_PERSONA_BUTTON: `[data-block_ai_chat-element='personainfomodalpersonalistbutton']`,
+            SOURCE_SELECTOR: `[data-block_ai_chat-element='sourceselector']`,
         };
     }
 
     async stateReady(state) {
         await this._modeUpdated({element: state.config});
         this._refreshPersona({element: state.config});
+        if (state.static.renderMode === RENDER_MODE.EMBEDDED) {
+            this._renderSourceSelector();
+        }
 
         this.addEventListener(
             this.getElement(this.selectors.NEW_CONVERSATION_BUTTON),
@@ -68,7 +73,6 @@ class HeaderActions extends BaseComponent {
             'click',
             this._showPersonaInfoModal
         );
-
         const modeSwitch = this.getElement(this.selectors.MODE_SWITCH);
         if (modeSwitch) {
             this.addEventListener(
@@ -129,6 +133,7 @@ class HeaderActions extends BaseComponent {
             {watch: `config.currentPersona:updated`, handler: this._refreshPersona},
             // We also have to update if the persona information changes.
             {watch: `personas:updated`, handler: this._personaInformationChanged},
+            {watch: `config.modalVisible:updated`, handler: this._modalVisibilityChanged},
         ];
     }
 
@@ -224,6 +229,41 @@ class HeaderActions extends BaseComponent {
         this.reactive.dispatch('processDynamicFormUpdates', event.detail);
     }
 
+    /**
+     * Renders the source selector once the chat modal is shown for the first time.
+     *
+     * Core modals append their root to the body again on every show, which core/reactAutoinit sees as removing and
+     * re-adding the React container. If this happens while the source selector is still being mounted, it is mounted
+     * twice, so it is only rendered after the modal has been attached and shown.
+     *
+     * @param {object} param the watcher param
+     * @param {object} param.element the config of the state
+     */
+    _modalVisibilityChanged({element}) {
+        if (element.modalVisible && !this.sourceSelectorRendered) {
+            this._renderSourceSelector();
+        }
+    }
+
+    /**
+     * Renders the source selector of the optional plugin local_ai_content, if it is installed.
+     */
+    async _renderSourceSelector() {
+        const sourceSelector = this.getElement(this.selectors.SOURCE_SELECTOR);
+        if (!sourceSelector || !this.reactive.state.static.ragAvailable) {
+            return;
+        }
+        this.sourceSelectorRendered = true;
+        try {
+            const {html, js} = await Templates.renderForPromise('local_ai_content/source_selector', {
+                contextid: this.reactive.state.static.contextid,
+            });
+            Templates.replaceNodeContents(sourceSelector, html, js);
+        } catch (exception) {
+            displayException(exception);
+        }
+    }
+
     async _showPersonaInfoModal() {
         const currentPersonaId = parseInt(this.reactive.state.config.currentPersona);
 
@@ -262,6 +302,7 @@ class HeaderActions extends BaseComponent {
             });
         }
     }
+
 
     async _modeUpdated({element}) {
         const modeChatString = await getString('modechat', 'block_ai_chat');

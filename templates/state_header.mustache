@@ -24,7 +24,7 @@
         "modeInfoTitle": "Click to toggle between \"chat\" and \"agent\" mode"
     }
 }}
-<div class="block_ai_chat-stateheader d-flex flex-row gap-2" data-block_ai_chat-element="stateheader">
+<div class="block_ai_chat-stateheader d-flex flex-row align-items-center gap-2" data-block_ai_chat-element="stateheader">
     {{#showAgentMode}}
         <button type="button" class="block_ai_chat-modeswitch badge rounded-pill bg-dark cursor-pointer d-none"{{!
             }} data-block_ai_chat-element="modeswitch" title="{{modeInfoTitle}}">
@@ -35,4 +35,6 @@
          }} title="{{#str}}personabannerinfo, block_ai_chat{{/str}}">
         {{! This is populated dynamically with JS. }}
     </div>
+    {{! The source selector of the optional plugin local_ai_content is rendered into this element with JS. }}
+    <div data-block_ai_chat-element="sourceselector"></div>
 </div>

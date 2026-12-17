@@ -48,7 +48,7 @@ export default class {
         this.setLoadingState(stateManager, true);
         const options = {
             conversationid: stateManager.state.config.currentConversationId,
-            ...additionalOptions
+            ...additionalOptions,
         };
 
         const requestOptions = JSON.stringify(options);
@@ -58,7 +58,7 @@ export default class {
                 component: stateManager.state.static.component,
                 mode: stateManager.state.config.mode,
                 prompt: prompt,
-                options: requestOptions
+                options: requestOptions,
             }
         );
         if (result === null) {

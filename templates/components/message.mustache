@@ -17,12 +17,35 @@
 {{!
     @template block_ai_chat/message
 
-    Button to call ai_chat modal
+    Single chat message of the user or the AI with copy button and the sources used for the answer.
+
+    Context variables:
+    * id string Message id
+    * senderai bool Whether the message is an AI answer
+    * loading bool Whether the AI answer is still being generated
+    * agentMode bool Whether the message is an agent answer (rendered via block_ai_chat/agent_suggestions)
+    * content string Formatted message content (HTML)
+    * ragSources object Context of block_ai_chat/rag_sources, optional
 
     Example context (json):
     {
-        "message":"content",
-        "sender":""
+        "id": "12",
+        "senderai": true,
+        "loading": false,
+        "agentMode": false,
+        "content": "<p>Photosynthesis converts light energy into chemical energy.</p>",
+        "ragSources": {
+            "hasSources": true,
+            "hasMore": false,
+            "collapseId": "12-rag-sources-collapse",
+            "initiallyVisibleSources": [
+                {"sourceId": 4, "title": "Photosynthesis", "url": "https://example.com/mod/page/view.php?id=4",
+                 "isLinked": true, "locatorDisplay": "", "complete": false}
+            ],
+            "collapsedSources": [],
+            "hasUnavailableSources": false,
+            "unavailableSources": []
+        }
     }
 }}
 {{! Show message from user or ai }}
@@ -43,13 +66,19 @@
             </div>
         {{/loading}}
         {{^loading}}
-            <div data-block_ai_chat-element="messagecontent" class="text text-break overflow-x-auto overflow-y-hidden">
-                {{^agentMode}}
-                    {{{content}}}
-                {{/agentMode}}
-                {{#agentMode}}
-                    {{> block_ai_chat/agent_suggestions}}
-                {{/agentMode}}
+            <div class="text text-break overflow-x-auto overflow-y-hidden">
+                {{! The sources are outside of the message content so that the copy button only copies the answer. }}
+                <div data-block_ai_chat-element="messagecontent">
+                    {{^agentMode}}
+                        {{{content}}}
+                    {{/agentMode}}
+                    {{#agentMode}}
+                        {{> block_ai_chat/agent_suggestions}}
+                    {{/agentMode}}
+                </div>
+                {{#ragSources}}
+                    {{> block_ai_chat/rag_sources}}
+                {{/ragSources}}
             </div>
         {{/loading}}
     </div>
