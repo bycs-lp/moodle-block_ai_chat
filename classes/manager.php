@@ -16,6 +16,7 @@
 
 namespace block_ai_chat;
 
+use block_ai_chat\local\code_execution\config as code_execution_config;
 use block_ai_chat\local\options;
 use block_ai_chat\local\persona;
 use context;
@@ -389,6 +390,30 @@ class manager {
     }
 
     /**
+     * Returns the system prompt for a request, composed of the persona prompt and the code execution prompt.
+     *
+     * Persona and code execution only make sense in chat mode.
+     *
+     * @param string $mode the mode of the request ("chat" or "agent")
+     * @return string|null the system prompt or null if there is none
+     */
+    public function get_system_prompt(string $mode): ?string {
+        if ($mode !== 'chat') {
+            return null;
+        }
+        $systemprompts = [];
+        $currentpersona = persona::get_current_persona($this->context->id);
+        if (!empty($currentpersona)) {
+            $systemprompts[] = $currentpersona->prompt;
+        }
+        $codeexecution = new code_execution_config($this->context);
+        if ($codeexecution->is_enabled()) {
+            $systemprompts[] = $codeexecution->get_prompt();
+        }
+        return empty($systemprompts) ? null : implode("\n\n", $systemprompts);
+    }
+
+    /**
      * Perform an AI request and return the resulting messages in reactive UI state update format.
      *
      * @param string $prompt the prompt that should be sent to the AI
@@ -413,20 +438,17 @@ class manager {
             $conversationlimit = (int) $historycontextmaxrecord->value;
         }
         $options['conversationcontext'] = $this->retrieve_conversationcontext($options['itemid'], $USER->id, $conversationlimit);
-        if ($mode === 'chat') {
-            // Persona only makes sense in chat mode.
-            $currentpersona = persona::get_current_persona($this->context->id);
-            if (!empty($currentpersona)) {
-                $options['conversationcontext'] = array_merge(
+        $systemprompt = $this->get_system_prompt($mode);
+        if ($systemprompt !== null) {
+            $options['conversationcontext'] = array_merge(
+                [
                     [
-                        [
-                            'sender' => 'system',
-                            'message' => $currentpersona->prompt,
-                        ],
+                        'sender' => 'system',
+                        'message' => $systemprompt,
                     ],
-                    $options['conversationcontext']
-                );
-            }
+                ],
+                $options['conversationcontext']
+            );
         }
 
         if (!empty($options['agentoptions']['pageid'])) {
@@ -679,6 +701,7 @@ class manager {
                 // Will be shown in the persona info modal, if it is present.
                 // Provides additional information about what personas are and how they can be used.
                 'personalink' => get_config('block_ai_chat', 'personalink') ?: null,
+                'codeExecutionLanguage' => code_execution_config::LANGUAGE,
             ],
             'config' => [
                 // The param 'windowMode' is initially null. JS will extract saved state from local storage
@@ -698,6 +721,8 @@ class manager {
                 // apply a default.
                 'view' => null,
                 'modalVisible' => false,
+                // Teachers can toggle code execution in the chat options, so it must be updatable.
+                'codeExecutionEnabled' => (new code_execution_config($this->context))->is_enabled(),
             ],
             // Will be lazy-loaded by the chat component, so state updates will directly trigger the
             // adding of messages in the UI.
@@ -732,6 +757,7 @@ class manager {
                 'canEditSystemPersonas' => new external_value(PARAM_BOOL, 'If user is allowed to edit system personas'),
                 'isAdmin' => new external_value(PARAM_BOOL, 'If the user is site administrator'),
                 'personalink' => new external_value(PARAM_RAW, 'External link with information about personas'),
+                'codeExecutionLanguage' => new external_value(PARAM_ALPHA, 'Language identifier of executable code blocks'),
             ]),
             'config' => new external_single_structure([
                 'windowMode' => new external_value(PARAM_TEXT, 'Window mode'),
@@ -743,6 +769,7 @@ class manager {
                 'loadingState' => new external_value(PARAM_BOOL, 'Loading state'),
                 'view' => new external_value(PARAM_RAW, 'Current view', VALUE_OPTIONAL),
                 'modalVisible' => new external_value(PARAM_BOOL, 'Modal visible'),
+                'codeExecutionEnabled' => new external_value(PARAM_BOOL, 'If AI generated code blocks may be executed'),
             ]),
             'messages' => new external_multiple_structure(
                 new external_value(PARAM_RAW, 'JSON encoded message object (lazy-loaded)'),

@@ -26,7 +26,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->release = '3.4';
-$plugin->version = 2026120100;
+$plugin->version = 2026120300;
 $plugin->requires = 2025041400;
 $plugin->supported = [500, 503];
 $plugin->component = 'block_ai_chat';

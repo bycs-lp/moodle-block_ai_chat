@@ -1,0 +1,37 @@
+/* Styles of the code execution sandbox document (sandbox/frame.php). */
+html,
+body {
+    margin: 0;
+    padding: 0;
+    background: #fff;
+    color: #1d2125;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 14px;
+    overflow: hidden;
+}
+
+#output {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.board {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.molecule {
+    margin: 0;
+    text-align: center;
+}
+
+.molecule svg {
+    width: 320px;
+    max-width: 100%;
+    height: 240px;
+}
+
+.molecule figcaption {
+    font-size: 13px;
+}
