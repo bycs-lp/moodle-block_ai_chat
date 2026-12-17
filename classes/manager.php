@@ -671,8 +671,8 @@ class manager {
                 // Whether the chat purpose itself is available. Used by the frontend to decide whether to start
                 // directly in agent mode (if chat is not available but the agent mode is usable on this page).
                 'chatAvailable' => $chatavailable,
-                // The source selection (RAG) is provided by the optional plugin local_ai_content.
-                'ragAvailable' => \core_component::get_component_directory('local_ai_content') !== null,
+                // The optional RAG integration exposes its source selection through this API.
+                'ragAvailable' => class_exists(\local_ai_content\context_sources::class),
                 'agentModeUnavailablePagetypes' => $agentunavailablepagetypes,
                 'canEditSystemPersonas' => has_capability('block/ai_chat:managepersonatemplates', $this->context),
                 'isAdmin' => is_siteadmin(),
