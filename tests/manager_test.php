@@ -582,6 +582,43 @@ final class manager_test extends \advanced_testcase {
     }
 
     /**
+     * Ensures request_ai only passes the debug info of a failed request to the client if debugging is enabled.
+     *
+     * @covers \block_ai_chat\manager::request_ai
+     */
+    public function test_request_ai_debuginfo(): void {
+        global $CFG;
+
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        $course = $this->getDataGenerator()->create_course();
+        $block = $this->getDataGenerator()->create_block(
+            'ai_chat',
+            ['parentcontextid' => \context_course::instance($course->id)->id]
+        );
+        $manager = new manager(\context_block::instance($block->id)->id, 'block_ai_chat');
+
+        $connectorfactory = $this->createMock(\local_ai_manager\local\connector_factory::class);
+        $connectorfactory->method('get_purpose_by_purpose_string')->willReturn(new \aipurpose_chat\purpose());
+        $connectorfactory->method('get_connector_by_purpose')
+            ->willReturn($this->createMock(\local_ai_manager\base_connector::class));
+        \core\di::set(\local_ai_manager\local\connector_factory::class, $connectorfactory);
+        // A missing context makes the AI manager fail early with a debug info containing the exception message.
+        \context_helper::delete_instance(CONTEXT_BLOCK, $block->id);
+
+        $CFG->debug = DEBUG_NONE;
+        $response = $manager->request_ai('Some prompt', 'chat', []);
+        $this->assertSame(400, $response['code']);
+        $this->assertSame('', $response['debuginfo']);
+
+        $CFG->debug = DEBUG_DEVELOPER;
+        $response = $manager->request_ai('Some prompt', 'chat', []);
+        $this->assertSame(400, $response['code']);
+        $this->assertNotEmpty($response['debuginfo']);
+    }
+
+    /**
      * Helper function to assert the general structure of the messages returned by convert_log_entry_to_messages.
      *
      * @param array $messages the messages returned by {@see manager::convert_log_entry_to_messages}
