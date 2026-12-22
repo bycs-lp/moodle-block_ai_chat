@@ -1,0 +1,45 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_ai_chat/rag_source_item
+
+    Content of a single list item for a RAG source reference. The surrounding <li> is rendered by the caller.
+
+    Context variables:
+    * title string
+    * url string
+    * isLinked bool
+    * locatorDisplay string
+    * complete bool Whether the complete content of the source has been used instead of excerpts
+
+    Example context (json):
+    {
+        "title": "Photosynthesis",
+        "url": "https://example.com/mod/page/view.php?id=4",
+        "isLinked": true,
+        "locatorDisplay": "",
+        "complete": false
+    }
+}}
+{{#isLinked}}
+    <a href="{{url}}" target="_blank" rel="noopener noreferrer">{{title}}</a>
+{{/isLinked}}
+{{^isLinked}}
+    {{title}}
+{{/isLinked}}
+{{#locatorDisplay}} {{locatorDisplay}}{{/locatorDisplay}}
+{{#complete}} ({{#str}} ragsourcecomplete, block_ai_chat {{/str}}){{/complete}}

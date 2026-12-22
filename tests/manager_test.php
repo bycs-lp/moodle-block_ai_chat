@@ -26,6 +26,7 @@ use block_ai_chat\local\persona;
  * @author     Andreas Wagner
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+#[\PHPUnit\Framework\Attributes\CoversMethod(manager::class, 'convert_log_entry_to_messages')]
 final class manager_test extends \advanced_testcase {
     /**
      * Ensures edit_persona updates the record and sanitizes the returned payload.
@@ -579,6 +580,62 @@ final class manager_test extends \advanced_testcase {
         $messages = $manager->convert_log_entry_to_messages($logentry);
         $this->assert_converted_messages($messages, $logentry, 'chat');
         $this->assertStringContainsString('<strong>bold</strong>', json_decode($messages[1]['fields'])->content);
+    }
+
+    /**
+     * Data provider for test_convert_log_entry_to_messages_unavailable_source_reason.
+     *
+     * @return array Datasets with the reason code and the identifier of the expected lang string.
+     */
+    public static function convert_log_entry_to_messages_unavailable_source_reason_provider(): array {
+        return [
+            'known_reason' => ['reason' => 'othermodel', 'expectedidentifier' => 'ragsourceunavailable_othermodel'],
+            'unknown_reason' => ['reason' => 'somenewreason', 'expectedidentifier' => 'ragsourceunavailable_unknown'],
+        ];
+    }
+
+    /**
+     * Tests the text shown for a selected source which could not be used for the answer.
+     *
+     * @param string $reason the reason code in the rag result of local_ai_content
+     * @param string $expectedidentifier the identifier of the lang string expected as reason text
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('convert_log_entry_to_messages_unavailable_source_reason_provider')]
+    public function test_convert_log_entry_to_messages_unavailable_source_reason(
+        string $reason,
+        string $expectedidentifier
+    ): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        $course = $this->getDataGenerator()->create_course();
+        $block = $this->getDataGenerator()->create_block(
+            'ai_chat',
+            ['parentcontextid' => \context_course::instance($course->id)->id]
+        );
+        $blockcontext = \context_block::instance($block->id);
+        $manager = new manager($blockcontext->id, 'block_ai_chat');
+
+        /** @var \local_ai_manager_generator $aimanagergenerator */
+        $aimanagergenerator = $this->getDataGenerator()->get_plugin_generator('local_ai_manager');
+        $logentry = $aimanagergenerator->create_request_log_entry([
+            'contextid' => $blockcontext->id,
+            'requestoptions' => json_encode([
+                'contextdata' => [
+                    'ragresult' => [
+                        'sources' => [],
+                        'unavailableSources' => [['sourceId' => 7, 'name' => 'Source 7', 'reason' => $reason]],
+                    ],
+                ],
+            ]),
+        ]);
+
+        $aimessage = json_decode($manager->convert_log_entry_to_messages($logentry)[1]['fields'], true);
+        $this->assertSame(
+            [['name' => 'Source 7', 'reason' => get_string($expectedidentifier, 'block_ai_chat')]],
+            $aimessage['ragResult']['unavailableSources']
+        );
+        $this->assertDebuggingNotCalled();
     }
 
     /**
