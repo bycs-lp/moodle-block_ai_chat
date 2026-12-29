@@ -76,6 +76,11 @@ body:not(.block_ai_chat_replacehelp).hasstickyfooter #ai_chat_button {
         border-bottom: none;
         padding-bottom: .35rem;
 
+        // The wrapper of the title area must not affect the layout of the modal header.
+        .block_ai_chat-titleareawrapper {
+            display: contents;
+        }
+
         .block_ai_chat-titlearea {
             width: 95%;
 
@@ -123,7 +128,8 @@ body:not(.block_ai_chat_replacehelp).hasstickyfooter #ai_chat_button {
             margin-left: .2rem;
         }
 
-        & > div {
+        & > div,
+        & > .block_ai_chat-titleareawrapper > div {
             margin-top: $headermargin;
         }
     }

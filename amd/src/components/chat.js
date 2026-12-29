@@ -21,7 +21,7 @@ import Templates from 'core/templates';
 import {getAiConfig} from 'local_ai_manager/config';
 import {getString} from 'core/str';
 import Log from 'core/log';
-import {alert as displayAlert} from 'core/notification';
+import {alert as displayAlert, exception as displayException} from 'core/notification';
 import {showErrorToast} from 'block_ai_chat/utils';
 import {MODES} from 'block_ai_chat/constants';
 import * as DomExtractor from 'block_ai_chat/dom_extractor';
@@ -103,6 +103,7 @@ class Chat extends BaseContent {
         } else {
             templateData.content = element.content;
         }
+        templateData.ragSources = this._getRagSourcesTemplateContext(element);
         const newcomponent = await this.renderComponent(placeholder, 'block_ai_chat/components/message', templateData);
         const newelement = newcomponent.getElement();
         node.replaceChild(newelement, placeholder);
@@ -149,6 +150,19 @@ class Chat extends BaseContent {
             return;
         }
         const additionalOptions = {};
+        // The source selection (RAG) is provided by the optional plugin local_ai_content.
+        if (this.reactive.state.static.ragAvailable) {
+            let selectedsourceids;
+            try {
+                const {getSelectedSourceIds} = await import('local_ai_content/source_selector');
+                selectedsourceids = await getSelectedSourceIds(this.reactive.state.static.contextid);
+            } catch (exception) {
+                // Do not silently answer without the selected sources.
+                await displayException(exception);
+                return;
+            }
+            additionalOptions.sourceids = selectedsourceids.join(',');
+        }
         if (this.reactive.state.config.mode === MODES.AGENT) {
             additionalOptions.agentoptions = {
                 formelements: DomExtractor.extractDomElements(),
@@ -430,6 +444,36 @@ class Chat extends BaseContent {
             });
         });
         return suggestionContext;
+    }
+
+    /**
+     * Build template context for the RAG source list rendering.
+     *
+     * @param {Object} message Assistant message object
+     * @returns {?Object} Mustache context or null if the answer is not based on selected sources
+     */
+    _getRagSourcesTemplateContext(message) {
+        // Only answers of requests with selected sources carry a rag result.
+        if (!message.ragResult) {
+            return null;
+        }
+
+        const sources = message.ragResult.sources.map((source) => ({
+            ...source,
+            locatorDisplay: source.locator ? `(${source.locator})` : '',
+            isLinked: source.url !== '',
+        }));
+        const unavailableSources = message.ragResult.unavailableSources;
+
+        return {
+            hasSources: sources.length > 0,
+            hasMore: sources.length > 2,
+            collapseId: `${message.id}-rag-sources-collapse`,
+            initiallyVisibleSources: sources.slice(0, 2),
+            collapsedSources: sources.slice(2),
+            hasUnavailableSources: unavailableSources.length > 0,
+            unavailableSources,
+        };
     }
 }
 
